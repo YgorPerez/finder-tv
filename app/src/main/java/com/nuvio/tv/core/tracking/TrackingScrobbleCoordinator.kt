@@ -13,10 +13,20 @@ data class TrackingScrobbleFailure(
     val cause: Throwable
 )
 
+// Unlike START/PAUSE/STOP, progress continues past the shared completion bar.
+fun interface PlaybackProgressTracker {
+    fun progress(contentId: String, percent: Double, creditsPercent: Double?)
+}
+
 @Singleton
 class TrackingScrobbleCoordinator @Inject constructor(
-    private val providerRegistry: TrackingProviderRegistry
+    private val providerRegistry: TrackingProviderRegistry,
+    private val progressTrackers: Set<@JvmSuppressWildcards PlaybackProgressTracker>
 ) {
+    fun progress(contentId: String, percent: Double, creditsPercent: Double?) {
+        progressTrackers.forEach { it.progress(contentId, percent, creditsPercent) }
+    }
+
     suspend fun scrobble(
         action: TrackingScrobbleAction,
         event: TrackingScrobbleEvent

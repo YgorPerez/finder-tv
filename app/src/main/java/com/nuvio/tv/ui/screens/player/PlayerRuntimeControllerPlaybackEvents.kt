@@ -355,6 +355,12 @@ internal fun shouldTreatAsNaturalPlaybackCompletion(
 /** Streams shorter than ~2:01 are treated as error/placeholder clips, not real episodes. */
 internal fun isShortPlaceholderDuration(duration: Long): Boolean = duration in 1..120_999L
 
+private fun PlayerRuntimeController.reportTrackingProgress(position: Long, duration: Long) {
+    val id = contentId ?: return
+    if (duration <= 0 || isShortPlaceholderDuration(duration) || isPlayingDiscExtra()) return
+    trackingScrobbleCoordinator.progress(id, position * 100.0 / duration, skipIntervals.contentEndPercent(duration))
+}
+
 internal fun PlayerRuntimeController.startProgressUpdates() {
     progressJob?.cancel()
     progressJob = scope.launch {
@@ -471,6 +477,7 @@ internal fun PlayerRuntimeController.startProgressUpdates() {
                     recomputeChapterSkipIntervalsIfNeeded()
                     updateActiveSkipInterval(pos)
                     if (!_playbackTimeline.value.isLive) {
+                        if (playingForWatchClock && firstFrameReady) reportTrackingProgress(pos, playerDuration)
                         evaluatePostPlayOverlayVisibility(
                             positionMs = pos,
                             durationMs = playerDuration
@@ -492,6 +499,9 @@ internal fun PlayerRuntimeController.startProgressUpdates() {
                 val playerDuration = player.duration
                 if (playerDuration > lastKnownDuration) {
                     lastKnownDuration = playerDuration
+                }
+                if (player.isPlaying && hasRenderedFirstFrame && !player.isCurrentMediaItemLive) {
+                    reportTrackingProgress(pos, playerDuration)
                 }
                 val displayPosition = pendingPreviewSeekPosition ?: pos
                 publishPlaybackTimeline(
@@ -945,6 +955,7 @@ internal fun PlayerRuntimeController.handleNaturalPlaybackEnded() {
     }
 
     emitAddonPlayerEvent(AddonPlayerAction.STOP)
+    reportTrackingProgress(duration, duration)
     emitCompletionScrobbleStop(progressPercent = 100f)
     if (contentType.equals("cloud", ignoreCase = true)) {
         saveCloudLibraryProgress(position, duration, completed = true)
