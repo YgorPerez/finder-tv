@@ -4,6 +4,8 @@ package com.nuvio.tv.ui.screens.player
 
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,7 +133,7 @@ internal fun SubtitleSyncSidePanel(
             )
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
 
-            Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
                 actions.forEachIndexed { index, action ->
                     SubtitleSyncActionItem(
                         action = action,
@@ -151,6 +153,8 @@ private fun SubtitleSyncActionItem(
     onClick: () -> Unit
 ) {
     val (title, description) = when (action) {
+        SubtitleSyncAction.BEST -> R.string.finder_best_subtitle to R.string.finder_best_subtitle_desc
+        SubtitleSyncAction.DOWNLOAD -> R.string.finder_download to R.string.finder_download_desc
         SubtitleSyncAction.FORCE_AUDIO -> R.string.subtitle_sync_force_audio to R.string.subtitle_sync_force_audio_desc
         SubtitleSyncAction.USE_EMBEDDED -> R.string.subtitle_sync_use_embedded to R.string.subtitle_sync_use_embedded_desc
         SubtitleSyncAction.DISABLE -> R.string.subtitle_sync_disable to R.string.subtitle_sync_disable_desc
