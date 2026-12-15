@@ -175,6 +175,8 @@ android {
         buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
+        buildConfigField("String", "FINDER_ORIGIN", buildConfigString("https://finder.temestudo.cloud"))
+
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"YgorPerez\"")
         buildConfigField("String", "GITHUB_REPO", "\"finder-tv\"")
@@ -224,6 +226,9 @@ android {
 
     buildTypes {
         debug {
+            providers.gradleProperty("finderOrigin").orNull?.let {
+                buildConfigField("String", "FINDER_ORIGIN", buildConfigString(it))
+            }
             isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
             isMinifyEnabled = false
 
