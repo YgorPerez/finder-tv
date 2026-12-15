@@ -3,7 +3,7 @@ package com.nuvio.tv.finder.play
 import com.nuvio.tv.finder.api.FinderProfile
 
 /**
- * The player settings one Finder playback writes, from the Perfil de reprodução of whoever chose
+ * The player settings one Finder playback uses, from the Perfil de reprodução of whoever chose
  * the film (the first profile, map #1802). Language codes are the player's (`pt-br`, `en`).
  *
  * [subtitlesOnlyWhenAudioDiffers] is the player's forced-subtitle mode: when the audio is in the

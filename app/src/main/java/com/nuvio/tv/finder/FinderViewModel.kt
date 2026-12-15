@@ -25,8 +25,9 @@ internal sealed interface FinderState {
 }
 
 internal class FinderViewModel(app: Application) : AndroidViewModel(app) {
+    private val services by lazy { EntryPointAccessors.fromApplication(app, FinderEntryPoint::class.java) }
     private val home by lazy {
-        val store = EntryPointAccessors.fromApplication(app, FinderEntryPoint::class.java).deviceStore()
+        val store = services.deviceStore()
         val api = FinderApi.create(store.origin)
         FinderHome(api, {
             store.deviceToken().also { WatchDelivery.connect(api, store.preferences, it) }
@@ -45,7 +46,9 @@ internal class FinderViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 state.value = if (picker == null) {
-                    FinderState.Picker(home.open { state.value = FinderState.Pairing(it) })
+                    val casa = home.open { state.value = FinderState.Pairing(it) }
+                    if (com.nuvio.tv.BuildConfig.FLAVOR == "full") services.addons().ensureFinderStreams()
+                    FinderState.Picker(casa)
                 } else {
                     FinderState.Home(picker, home.rows(picker.chosen))
                 }

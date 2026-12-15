@@ -159,11 +159,6 @@ private fun PlaybackNavHost(
         )
     }
 
-    // Finder TV: a recommendation played from the home opens here (#1815).
-    androidx.compose.runtime.LaunchedEffect(navController) {
-        com.nuvio.tv.finder.play.FinderPlayRoutes.routes.collect { route -> navController.navigate(route) }
-    }
-
     NavHost(
         navController = navController,
         startDestination = startDestination,

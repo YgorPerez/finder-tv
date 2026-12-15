@@ -22,14 +22,15 @@ internal enum class AudioSamplingMode {
  */
 internal object AudioSyncSettings {
     // Declared first: object properties initialize in order.
-    private val DEFAULT_SAMPLING_MODE = AudioSamplingMode.OFF
+    private val DEFAULT_SAMPLING_MODE = AudioSamplingMode.LOW
 
-    // Finder listens to playback by default, without opening extra stream connections.
-    private val _fallbackEnabled = MutableStateFlow(true)
+    // Off until the user turns it on: it reads extra data from the stream and runs on-device analysis.
+    private val _fallbackEnabled = MutableStateFlow(false)
 
-    /** Sync to the audio when AutoSync keeps a subtitle's original timing. */
+    /** Sync to the audio when AutoSync keeps a subtitle's original timing. Off by default. */
     val fallbackEnabled: StateFlow<Boolean> = _fallbackEnabled.asStateFlow()
 
+    // Low by default: one extra connection, since some hosts limit concurrent connections per stream.
     private val _samplingMode = MutableStateFlow(DEFAULT_SAMPLING_MODE)
 
     /** Reading short parts of the film ahead of playback; see [AudioSamplingMode]. */
@@ -46,18 +47,29 @@ internal object AudioSyncSettings {
     ) {
         this.save = save
         this.saveString = saveString
-        _fallbackEnabled.value = load(FALLBACK_ENABLED) ?: true
-        _samplingMode.value = loadString(SAMPLING_MODE)
-            ?.let { stored -> AudioSamplingMode.entries.firstOrNull { it.name == stored } }
-            ?: DEFAULT_SAMPLING_MODE
+        storedFallback = load(FALLBACK_ENABLED)
+        storedSampling = loadString(SAMPLING_MODE)?.let { stored -> AudioSamplingMode.entries.firstOrNull { it.name == stored } }
+        playbackDefaults(finder)
+    }
+
+    private var storedFallback: Boolean? = null
+    private var storedSampling: AudioSamplingMode? = null
+    private var finder = false
+
+    fun playbackDefaults(active: Boolean) {
+        finder = active
+        _fallbackEnabled.value = storedFallback ?: active
+        _samplingMode.value = storedSampling ?: if (active) AudioSamplingMode.OFF else DEFAULT_SAMPLING_MODE
     }
 
     fun setFallbackEnabled(enabled: Boolean) {
+        storedFallback = enabled
         _fallbackEnabled.value = enabled
         save(FALLBACK_ENABLED, enabled)
     }
 
     fun setSamplingMode(mode: AudioSamplingMode) {
+        storedSampling = mode
         _samplingMode.value = mode
         saveString(SAMPLING_MODE, mode.name)
     }

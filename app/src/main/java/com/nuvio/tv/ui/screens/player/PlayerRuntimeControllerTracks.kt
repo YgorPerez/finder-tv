@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.finder.play.FinderPlayback
 import com.nuvio.tv.finder.subtitles.bestSubtitle
 import com.nuvio.tv.finder.subtitles.isForcedSubtitle
 import android.net.Uri
@@ -1523,6 +1524,13 @@ internal fun selectedAudioLanguageTarget(track: TrackInfo): String? {
     }?.code
 }
 
+private fun addonSubtitleIsForced(subtitle: Subtitle): Boolean {
+    if (FinderPlayback.current.value != null) return subtitle.isForcedSubtitle()
+    return listOf(subtitle.id, subtitle.url, subtitle.addonName).any {
+        it.contains("forced", ignoreCase = true)
+    }
+}
+
 private fun addonSubtitleMatchesLanguage(subtitle: Subtitle, target: String): Boolean {
     if (PlayerSubtitleUtils.matchesLanguageCode(subtitle.lang, target)) return true
     val normalizedTarget = PlayerSubtitleUtils.normalizeLanguageCode(target)
@@ -1783,7 +1791,11 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         // If internal match is secondary and a primary addon match exists, prefer the addon.
         if (matchedTargetPosition > 0 && addonSubtitlesLoaded) {
             val primaryTarget = targets.first()
-            val primaryAddonMatch = bestSubtitle(state.addonSubtitles, listOf(primaryTarget))
+            val primaryAddonMatch = if (FinderPlayback.current.value != null) {
+                bestSubtitle(state.addonSubtitles, listOf(primaryTarget))
+            } else state.addonSubtitles.firstOrNull { subtitle ->
+                PlayerSubtitleUtils.matchesLanguageCode(subtitle.lang, primaryTarget)
+            }
             if (primaryAddonMatch != null) {
                 autoSubtitleSelected = true
                 Log.d(
@@ -1827,7 +1839,7 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
             return
         }
         val forcedAddonMatch = state.addonSubtitles.firstOrNull { subtitle ->
-            subtitle.isForcedSubtitle() &&
+            addonSubtitleIsForced(subtitle) &&
                 addonSubtitleMatchesLanguage(subtitle, requiredForcedTarget) &&
                 selectedAudioTrack != null &&
                 addonSubtitleMatchesSelectedAudioLanguage(subtitle, selectedAudioTrack)
@@ -1846,7 +1858,7 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
 
     val selectedAddon = state.selectedAddonSubtitle
     val selectedAddonMatchesTarget = selectedAddon != null &&
-        (!useForcedSubtitles || !selectedAddon.isForcedSubtitle()) &&
+        (!useForcedSubtitles || !addonSubtitleIsForced(selectedAddon)) &&
         targets.any { target -> PlayerSubtitleUtils.matchesLanguageCode(selectedAddon.lang, target) }
     if (selectedAddonMatchesTarget) {
         val matchingSelectedAddon = selectedAddon ?: return
@@ -1881,7 +1893,26 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         return
     }
 
-    val addonMatch = bestSubtitle(state.addonSubtitles, targets)
+    val addonMatch = if (FinderPlayback.current.value != null) {
+        bestSubtitle(state.addonSubtitles, targets)
+    } else run {
+        // Try each target in priority order so primary language is preferred over secondary.
+        for (target in targets) {
+            val match = state.addonSubtitles.firstOrNull { subtitle ->
+                (!useForcedSubtitles || !addonSubtitleIsForced(subtitle)) &&
+                    PlayerSubtitleUtils.matchesLanguageCode(subtitle.lang, target)
+            }
+            if (match != null) {
+                Log.d(
+                    PlayerRuntimeController.TAG,
+                    "AUTO_SUB addon fallback: target=$target matched addon lang=${match.lang} id=${match.id} " +
+                            "(addons=${state.addonSubtitles.size}, targets=$targets)"
+                )
+                return@run match
+            }
+        }
+        null
+    }
     if (addonMatch != null) {
         autoSubtitleSelected = true
         Log.d(PlayerRuntimeController.TAG, "AUTO_SUB pick addon lang=${addonMatch.lang} id=${addonMatch.id}")

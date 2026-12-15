@@ -27,6 +27,14 @@ class FinderSubtitleTest {
         assertNull(bestSubtitle(choices, emptyList()))
     }
 
+    @Test fun syncConfidenceBeatsProviderOrderAndStreamHintsWithinTheProfileLanguage() {
+        val supplied = sub("release", "pt-br", true)
+        val better = sub("better", "pt-br")
+        val scores = mapOf("release" to 0.6, "better" to 0.94, "forced" to 1.0, "en" to 1.0)
+        val choices = listOf(supplied, sub("forced", "pt-br"), sub("en", "en"), better)
+        assertEquals(better, bestSubtitle(choices, listOf("pt-br", "en")) { scores[it.id] })
+    }
+
     @Test fun downloadWaitsForTiming() {
         val panel = SubtitleSyncPanelState("url", true, null, canChooseBest = true, canDownload = true)
         fun actions(state: AutoSyncState) = subtitleSyncActions(panel, state, null, false)

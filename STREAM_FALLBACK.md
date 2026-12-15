@@ -30,7 +30,8 @@ order both steps walk is `FinderStreamRanking`: cached on the Casa's debrid firs
 then the TV's quality setting (resolution and size caps, HDR), then the audio
 language of the profile that chose the film, then seeders and size. The Casa's
 debrid key comes from the Finder for each playback and stays in memory
-(`FinderDebridKey`); it is never written to the profile's settings.
+(`FinderPlayback.Session`). Leaving the title clears the key, ranking and player
+overrides together. The profile keeps its own settings.
 
 ## Usenet queue
 
