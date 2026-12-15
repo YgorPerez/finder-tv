@@ -1,5 +1,6 @@
 package com.nuvio.tv.finder.api
 
+import com.nuvio.tv.finder.watch.Viewing
 import com.squareup.moshi.JsonClass
 import okhttp3.OkHttpClient
 import retrofit2.Response
@@ -68,6 +69,9 @@ internal class Shelf(val title: String, val films: List<FinderFilm>)
 internal class Session(val session: String, val films: List<FinderFilm>)
 
 internal interface FinderApi {
+    @POST("api/tv/assistida")
+    suspend fun watched(@Header("Authorization") bearer: String, @Body body: Viewing): Response<Unit>
+
     @POST("api/tv/codigo")
     suspend fun code(): PairCode
 

@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.finder.api.*
 import com.nuvio.tv.finder.play.FinderPlayer
+import com.nuvio.tv.finder.watch.FinderTracking
+import com.nuvio.tv.finder.watch.WatchDelivery
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -25,13 +27,20 @@ internal sealed interface FinderState {
 internal class FinderViewModel(app: Application) : AndroidViewModel(app) {
     private val home by lazy {
         val store = EntryPointAccessors.fromApplication(app, FinderEntryPoint::class.java).deviceStore()
-        FinderHome(FinderApi.create(store.origin), store::deviceToken, store::save)
+        val api = FinderApi.create(store.origin)
+        FinderHome(api, {
+            store.deviceToken().also { WatchDelivery.connect(api, store.preferences, it) }
+        }, { token ->
+            store.save(token)
+            WatchDelivery.connect(api, store.preferences, token)
+        })
     }
     val state = MutableStateFlow<FinderState>(FinderState.Loading)
 
     init { load() }
 
     fun load(picker: FinderState.Picker? = null) {
+        if (picker == null) FinderTracking.reset()
         state.value = FinderState.Loading
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -43,7 +52,7 @@ internal class FinderViewModel(app: Application) : AndroidViewModel(app) {
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Revoked) {
-                load()
+                viewModelScope.launch { load() }
             } catch (_: Exception) {
                 state.value = FinderState.Failed
             }

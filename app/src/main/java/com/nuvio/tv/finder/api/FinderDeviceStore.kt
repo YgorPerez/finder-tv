@@ -15,11 +15,12 @@ import javax.inject.Singleton
 @Singleton
 class FinderDeviceStore @Inject constructor(@ApplicationContext context: Context) : FinderDeviceSession {
     override val origin: String = BuildConfig.FINDER_ORIGIN
-    private val store = ProtectedProfilePreferences(context, "finder_device", "finder_device_$origin")
+    /** Slot 0 is the grant; #1816 keeps its pending viewings in slot 1. */
+    val preferences = ProtectedProfilePreferences(context, "finder_device", "finder_device_$origin")
 
-    override fun deviceToken(): String? = store.read(0)
+    override fun deviceToken(): String? = preferences.read(0)
 
     fun save(token: String?) {
-        store.write(0, token)
+        preferences.write(0, token)
     }
 }

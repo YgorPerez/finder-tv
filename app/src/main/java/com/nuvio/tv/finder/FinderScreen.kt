@@ -31,6 +31,8 @@ import coil3.compose.AsyncImage
 import com.nuvio.tv.finder.api.FinderFilm
 import com.nuvio.tv.finder.api.PairCode
 import com.nuvio.tv.finder.play.FinderPlayer
+import com.nuvio.tv.finder.watch.FinderTracking
+import com.nuvio.tv.finder.watch.RatingDialog
 import com.nuvio.tv.ui.navigation.LocalNavViewModelStoreOwner
 import com.nuvio.tv.ui.navigation.NuvioNavHost
 import com.nuvio.tv.ui.navigation.Screen
@@ -46,12 +48,14 @@ internal fun FinderNavigation(launch: Int) {
     var current by remember { mutableIntStateOf(launch) }
     LaunchedEffect(launch) {
         if (current != launch) {
+            FinderTracking.reset()
             current = launch
             nav.navigate(Screen.Home.route) { popUpTo(nav.graph.id) }
         }
     }
     CompositionLocalProvider(LocalNavViewModelStoreOwner provides owner) {
         NuvioNavHost(nav)
+        RatingDialog()
     }
 }
 
@@ -71,7 +75,10 @@ internal fun FinderScreen(player: FinderPlayer) {
             }
             is FinderState.Home -> {
                 BackHandler { model.state.value = screen.picker }
-                Home(screen) { screen.play(it, player) }
+                Home(screen) {
+                    FinderTracking.start(it.id, screen.picker.chosen)
+                    screen.play(it, player)
+                }
             }
         }
     }
