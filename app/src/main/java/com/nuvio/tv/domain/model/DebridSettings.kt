@@ -22,7 +22,9 @@ data class DebridSettings(
     val streamNameTemplate: String = DebridStreamFormatterDefaults.NAME_TEMPLATE,
     val streamDescriptionTemplate: String = DebridStreamFormatterDefaults.DESCRIPTION_TEMPLATE,
     /** On: media server results are shown with the stream templates too, instead of their usual details. */
-    val formatServerResults: Boolean = false
+    val formatServerResults: Boolean = false,
+    /** Finder TV: the provider of the Casa's key, usable even when hidden in Nuvio's settings. */
+    val finderProviderId: String = ""
 ) {
     val hasAnyApiKey: Boolean
         get() = DebridProviders.configuredServices(this).isNotEmpty()

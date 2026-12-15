@@ -1,5 +1,6 @@
 package com.nuvio.tv.data.repository
 
+import com.nuvio.tv.finder.play.playbackSettings
 import android.content.Context
 import android.util.Log
 import com.nuvio.tv.R
@@ -227,7 +228,7 @@ class StreamRepositoryImpl @Inject constructor(
             val enabledScrapers = if (pluginsEnabled) pluginManager.enabledScrapers.first() else emptyList()
             val groupPluginsByRepository = pluginsEnabled && pluginManager.groupStreamsByRepository.first()
             val pluginRepositories = if (groupPluginsByRepository) pluginManager.repositories.first() else emptyList()
-            val debridSettings = debridSettingsDataStore.settings.first()
+            val debridSettings = debridSettingsDataStore.playbackSettings().first()
             // Reading the sources decrypts them with the keystore: keep it off the collector's thread.
             val usenetSources = withContext(Dispatchers.IO) { runCatching { usenetSourceSettings.read(profileId) } }
                 .getOrDefault(UsenetSourceConfiguration())

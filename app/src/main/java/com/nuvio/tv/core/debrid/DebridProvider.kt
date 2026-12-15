@@ -64,7 +64,8 @@ object DebridProviders {
         displayName = "Real-Debrid",
         shortName = "RD",
         visibleInUi = false,
-        capabilities = setOf(DebridProviderCapability.ClientResolve)
+        // Finder TV resolves add-on torrents with the Casa's Real-Debrid key (#1815).
+        capabilities = setOf(DebridProviderCapability.ClientResolve, DebridProviderCapability.LocalTorrentResolve)
     )
 
     private val registered = listOf(Torbox, Premiumize, RealDebrid)
@@ -99,7 +100,7 @@ object DebridProviders {
         registered.mapNotNull { provider ->
             settings.apiKeyFor(provider.id)
                 .trim()
-                .takeIf { provider.visibleInUi && it.isNotBlank() }
+                .takeIf { (provider.visibleInUi || provider.id == settings.finderProviderId) && it.isNotBlank() }
                 ?.let { apiKey -> DebridServiceCredential(provider, apiKey) }
         }
 

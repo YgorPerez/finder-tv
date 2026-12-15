@@ -1,4 +1,38 @@
-# Automatic Usenet fallback
+# Automatic source fallback
+
+When a source cannot be played, the next one is tried. There is one policy, with two
+entry points: auto source selection, which covers every kind of source, and the
+Usenet queue, which keeps its own budget for Usenet results.
+
+## Auto source selection
+
+With **Fall back to the next matching source** on (player settings, off by default
+in Nuvio, on in Finder TV), a stream that auto source selection picked and that
+fails moves to the next stream the same selection would pick:
+
+- While resolving (`resolveAutoPlayStreamForPlayback`, `AutoPlaySourceFallback.kt`):
+  the debrid service refused the file, it is not cached, or the link went stale.
+- In the player before the first frame
+  (`PlayerRuntimeControllerSourceFallback.kt`): a load error, or no first frame within
+  the startup timeout (15 s by default).
+- Torrent results resolved through a debrid service and debrid HTTP streams both
+  take this path. Sources tried while resolving are handed to the player
+  (`SourceFallbackHandoff`), so the count covers both, up to the configured number
+  of further sources. The list shows only when every one of them failed.
+- Switching the internal engine on an error stops source fallback; keep it off
+  when the fallback should run.
+
+### Finder TV
+
+`com.nuvio.tv.finder.play.FinderPlayer` turns this on for each Finder playback, with
+a 10 s startup timeout, the maximum of 10 further sources and ExoPlayer pinned. The
+order both steps walk is `FinderStreamRanking`: cached on the Casa's debrid first,
+then the TV's quality setting (resolution and size caps, HDR), then the audio
+language of the profile that chose the film, then seeders and size. The Casa's
+debrid key comes from the Finder for each playback and stays in memory
+(`FinderDebridKey`); it is never written to the profile's settings.
+
+## Usenet queue
 
 Enable **Automatic Usenet fallback** in Usenet settings to try up to five following
 Usenet sources when an NZB fails during preparation or playback. The setting is
@@ -6,9 +40,9 @@ device-local, persists across restarts, and is off by default. The selected sour
 and its replacements share one attempt budget across selection and playback.
 
 - Uses the displayed, filtered source order. Never wraps to earlier entries.
-- Only Usenet selections can trigger fallback, and only Usenet replacements are
-  eligible. Torrent, debrid HTTP, and other streams report their normal failure
-  even with the setting enabled.
+- Only Usenet selections can trigger this queue, and only Usenet replacements are
+  eligible. Torrent, debrid HTTP, and other streams use the auto source selection
+  fallback above instead.
 - Playback fallback is bound to the resolved Usenet URL. Later torrent or HTTP
   selections cannot reuse an earlier Usenet queue.
 - Deduplicates by playback identity, including file selection and request headers;
@@ -29,13 +63,13 @@ and its replacements share one attempt budget across selection and playback.
 
 The implementation was informed by [Kernexshadow's NZB fallback policy](https://github.com/kernexshadow/NuvioTV/blob/nntp/app/src/main/java/com/nuvio/tv/core/usenet/NntpFallbackPolicy.kt).
 
-## Device checks
+### Device checks
 
 1. With the toggle off, select a broken NZB followed by a working one; confirm failure
    without switching. Enable the toggle and repeat; confirm the next NZB plays,
    skipping any intervening torrent or HTTP entries.
-2. Fail a normal torrent or HTTP source with the toggle both off and on; confirm
-   no automatic source switch in either case.
+2. Fail a normal torrent or HTTP source with the Usenet toggle both off and on; confirm
+   the Usenet queue does not switch it (the auto source selection fallback may).
 3. Fail a Usenet source halfway through playback; confirm the replacement resumes near
    the saved position, including when paused.
 4. Supply only broken NZBs; confirm at most five replacements and an actionable error.

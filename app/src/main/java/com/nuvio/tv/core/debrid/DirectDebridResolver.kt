@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.debrid
 
+import com.nuvio.tv.finder.play.playbackSettings
 import com.nuvio.tv.data.local.DebridSettingsDataStore
 import com.nuvio.tv.domain.model.StreamBehaviorHints
 import com.nuvio.tv.domain.model.Stream
@@ -123,7 +124,7 @@ class DirectDebridResolver @Inject constructor(
     }
 
     suspend fun shouldResolveToPlayableStream(stream: Stream): Boolean {
-        val settings = dataStore.settings.first()
+        val settings = dataStore.playbackSettings().first()
         if (!settings.canResolvePlayableLinks) return false
         if (stream.needsLocalDebridResolve()) {
             return localTorrentResolveCredential(settings) != null
@@ -166,7 +167,7 @@ class DirectDebridResolver @Inject constructor(
 
     private suspend fun Stream.directDebridResolveCacheKey(season: Int?, episode: Int?): String? {
         if (needsLocalDebridResolve()) {
-            val settings = dataStore.settings.first()
+            val settings = dataStore.playbackSettings().first()
             val account = localTorrentResolveCredential(settings) ?: return null
             val apiKey = account.apiKey.trim().takeIf { it.isNotBlank() } ?: return null
             val identity = getEffectiveInfoHash() ?: torrentMagnetUri() ?: behaviorHints?.filename ?: return null
@@ -182,7 +183,7 @@ class DirectDebridResolver @Inject constructor(
         }
         val resolve = clientResolve ?: return null
         val providerId = DebridProviders.byId(resolve.service)?.id ?: return null
-        val settings = dataStore.settings.first()
+        val settings = dataStore.playbackSettings().first()
         if (!settings.canResolvePlayableLinks || providerId != settings.activeResolverProviderId) return null
         val apiKey = settings.apiKeyFor(providerId).trim().takeIf { it.isNotBlank() } ?: return null
         val identity = resolve.infoHash
@@ -207,7 +208,7 @@ class DirectDebridResolver @Inject constructor(
         season: Int?,
         episode: Int?
     ): DirectDebridResolveResult {
-        val settings = dataStore.settings.first()
+        val settings = dataStore.playbackSettings().first()
         val account = localTorrentResolveCredential(settings) ?: return DirectDebridResolveResult.MissingApiKey
         val hash = stream.getEffectiveInfoHash()?.trim()?.lowercase()
         if (stream.debridCacheStatus?.state == StreamDebridCacheState.NOT_CACHED) {
@@ -252,6 +253,7 @@ class DirectDebridResolver @Inject constructor(
         return when (account.provider.id) {
             DebridProviders.TORBOX_ID -> torboxResolver.resolve(resolveStream, season, episode)
             DebridProviders.PREMIUMIZE_ID -> premiumizeResolver.resolve(resolveStream, season, episode)
+            DebridProviders.REAL_DEBRID_ID -> realDebridResolver.resolve(resolveStream, season, episode)
             else -> DirectDebridResolveResult.Error
         }
     }
