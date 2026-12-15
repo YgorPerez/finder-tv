@@ -3,11 +3,11 @@ package com.nuvio.tv.finder
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.nuvio.tv.BuildConfig
-import com.nuvio.tv.core.profile.ProtectedProfilePreferences
 import com.nuvio.tv.finder.api.*
+import com.nuvio.tv.finder.play.FinderPlayer
 import com.nuvio.tv.finder.watch.FinderTracking
 import com.nuvio.tv.finder.watch.WatchDelivery
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,20 +18,21 @@ internal sealed interface FinderState {
     data object Failed : FinderState
     class Pairing(val code: PairCode) : FinderState
     class Picker(val casa: Household, val chosen: List<FinderProfile> = emptyList()) : FinderState
-    class Home(val picker: Picker, val rows: List<Shelf>) : FinderState
+    class Home(val picker: Picker, val rows: List<Shelf>) : FinderState {
+        /** Whoever was marked first chose the film; a group row's film carries its Sessão. */
+        fun play(film: FinderFilm, player: FinderPlayer) = player.play(film, picker.chosen, film.session)
+    }
 }
 
 internal class FinderViewModel(app: Application) : AndroidViewModel(app) {
-    // One encrypted slot per installation, independent of Nuvio's local profile ids.
     private val home by lazy {
-        val origin = BuildConfig.FINDER_ORIGIN
-        val store = ProtectedProfilePreferences(app, "finder_device", "finder_device_$origin")
-        val api = FinderApi.create(origin)
+        val store = EntryPointAccessors.fromApplication(app, FinderEntryPoint::class.java).deviceStore()
+        val api = FinderApi.create(store.origin)
         FinderHome(api, {
-            store.read(0).also { WatchDelivery.connect(api, store, it) }
+            store.deviceToken().also { WatchDelivery.connect(api, store.preferences, it) }
         }, { token ->
-            store.write(0, token)
-            WatchDelivery.connect(api, store, token)
+            store.save(token)
+            WatchDelivery.connect(api, store.preferences, token)
         })
     }
     val state = MutableStateFlow<FinderState>(FinderState.Loading)

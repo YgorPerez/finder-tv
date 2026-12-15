@@ -159,6 +159,11 @@ private fun PlaybackNavHost(
         )
     }
 
+    // Finder TV: a recommendation played from the home opens here (#1815).
+    androidx.compose.runtime.LaunchedEffect(navController) {
+        com.nuvio.tv.finder.play.FinderPlayRoutes.routes.collect { route -> navController.navigate(route) }
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -240,7 +245,13 @@ private fun PlaybackNavHost(
 
         rootComposable(Screen.Home.route) {
             if (com.nuvio.tv.BuildConfig.FLAVOR == "full") {
-                com.nuvio.tv.finder.FinderScreen(com.nuvio.tv.finder.play.StreamScreenPlayer(navController))
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val player = androidx.compose.runtime.remember(context) {
+                    dagger.hilt.android.EntryPointAccessors.fromApplication(
+                        context.applicationContext, com.nuvio.tv.finder.api.FinderEntryPoint::class.java
+                    ).player()
+                }
+                com.nuvio.tv.finder.FinderScreen(player)
                 return@rootComposable
             }
             fun createContinueWatchingRoute(

@@ -77,7 +77,7 @@ internal fun FinderScreen(player: FinderPlayer) {
                 BackHandler { model.state.value = screen.picker }
                 Home(screen) {
                     FinderTracking.start(it.id, screen.picker.chosen)
-                    player.play(it, screen.picker.chosen)
+                    screen.play(it, player)
                 }
             }
         }

@@ -9,6 +9,7 @@ import com.nuvio.tv.domain.model.Stream
 import com.nuvio.tv.domain.model.StreamDebridCacheState
 import com.nuvio.tv.domain.model.indexOfPluginBingeMatch
 import com.nuvio.tv.domain.model.scraperIdFromPluginBingeGroup
+import com.nuvio.tv.finder.play.FinderStreamOrder
 
 object StreamAutoPlaySelector {
     fun orderAddonStreams(
@@ -130,7 +131,8 @@ object StreamAutoPlaySelector {
             StreamAutoPlaySource.INSTALLED_ADDONS_ONLY -> streams.filter { it.serverTarget != null || isAddonStream(it) }
             StreamAutoPlaySource.ENABLED_PLUGINS_ONLY -> streams.filter { !isAddonStream(it) }
         }
-        val candidateStreams = sourceScopedStreams.filter { stream ->
+        // Finder TV ranks the candidates its own way (#1815); otherwise this keeps their order.
+        val candidateStreams = FinderStreamOrder.apply(sourceScopedStreams.filter { stream ->
             if (stream.serverTarget != null) {
                 true
             } else if (isAddonStream(stream)) {
@@ -138,7 +140,7 @@ object StreamAutoPlaySelector {
             } else {
                 selectedPlugins.isEmpty() || stream.addonName in selectedPlugins
             }
-        }
+        })
         // Binge group matching takes priority over mode and source filters — even in MANUAL mode,
         // a persisted binge group should auto-play without showing the picker.
         // Search ALL streams, not just candidateStreams, since binge group reuse should

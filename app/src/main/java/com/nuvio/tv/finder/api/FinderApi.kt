@@ -23,6 +23,8 @@ data class FinderFilm(
     val synopsis: String? = null,
     val genres: List<String> = emptyList(),
     val imdbRating: Double? = null,
+    /** `film` or `show`. The shelves only carry films today; a show opens its details to resume. */
+    val kind: String = "film",
     @Transient val session: String? = null
 )
 
@@ -37,6 +39,7 @@ data class FinderProfile(
 @JsonClass(generateAdapter = true)
 data class Avatar(val initial: String, val color: Int)
 
+/** A Pessoa's Perfil de reprodução (filmes #1811). Languages are the Finder's codes (`pt-BR`, `en`...). */
 @JsonClass(generateAdapter = true)
 data class PlaybackProfile(
     val preferredAudioLanguage: String,

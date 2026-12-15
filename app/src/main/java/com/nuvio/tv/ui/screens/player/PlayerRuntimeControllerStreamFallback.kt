@@ -72,6 +72,7 @@ internal suspend fun PlayerRuntimeController.resolveSelectedStreamWithFallback(
 
 /** A Usenet release showed its first frame: results label it and fallback prefers it. */
 internal fun PlayerRuntimeController.recordPlayedRelease() {
+    com.nuvio.tv.finder.play.FinderPlaybackEvents.firstFrame(contentId) // Finder TV: Hoje é este (#1815)
     val stream = streamFallbackSession?.current ?: return
     if (!stream.isUsenet() || !UsenetSidecar.isSessionUrl(currentStreamUrl)) return
     runCatching { UnplayableReleases.get(context).recordPlayed(stream) }

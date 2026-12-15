@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.debrid
 
+import com.nuvio.tv.finder.play.playbackSettings
 import com.nuvio.tv.data.local.DebridSettingsDataStore
 import com.nuvio.tv.domain.model.AddonStreams
 import com.nuvio.tv.domain.model.Stream
@@ -79,7 +80,7 @@ class LocalDebridAvailabilityService @Inject constructor(
     }
 
     private suspend fun cacheCheckAccount(): DebridServiceCredential? {
-        val settings = dataStore.settings.first()
+        val settings = dataStore.playbackSettings().first()
         if (!settings.canResolvePlayableLinks) return null
         return settings.activeResolverCredential
             ?.takeIf { credential -> credential.provider.supports(DebridProviderCapability.LocalTorrentCacheCheck) }

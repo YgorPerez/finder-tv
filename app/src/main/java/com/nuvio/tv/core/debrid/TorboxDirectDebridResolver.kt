@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.debrid
 
+import com.nuvio.tv.finder.play.playbackSettings
 import android.util.Log
 import com.nuvio.tv.data.local.DebridSettingsDataStore
 import com.nuvio.tv.data.remote.api.TorboxApi
@@ -29,7 +30,7 @@ class TorboxDirectDebridResolver @Inject constructor(
         episode: Int?
     ): DirectDebridResolveResult {
         val resolve = stream.clientResolve ?: return DirectDebridResolveResult.Error
-        val apiKey = dataStore.settings.first().torboxApiKey.trim()
+        val apiKey = dataStore.playbackSettings().first().torboxApiKey.trim()
         if (apiKey.isBlank()) return DirectDebridResolveResult.MissingApiKey
         val magnet = resolve.magnetUri?.takeIf { it.isNotBlank() }
             ?: buildMagnetUri(resolve)

@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.debrid
 
+import com.nuvio.tv.finder.play.playbackSettings
 import com.nuvio.tv.data.local.DebridSettingsDataStore
 import com.nuvio.tv.data.remote.api.PremiumizeApi
 import com.nuvio.tv.domain.model.Stream
@@ -21,7 +22,7 @@ class PremiumizeDirectDebridResolver @Inject constructor(
         episode: Int?
     ): DirectDebridResolveResult {
         val resolve = stream.clientResolve ?: return DirectDebridResolveResult.Error
-        val apiKey = dataStore.settings.first().premiumizeApiKey.trim()
+        val apiKey = dataStore.playbackSettings().first().premiumizeApiKey.trim()
         if (apiKey.isBlank()) return DirectDebridResolveResult.MissingApiKey
         val source = resolve.magnetUri?.takeIf { it.isNotBlank() }
             ?: buildMagnetUri(resolve)
