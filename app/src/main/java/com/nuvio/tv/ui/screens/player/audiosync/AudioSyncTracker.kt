@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player.audiosync
 
+import com.nuvio.tv.finder.subtitles.hasDistinctDialoguePeak
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -1049,7 +1050,7 @@ internal class AudioSyncTracker(
             if (abs(estimate.shiftMs) > NEAR_SHIFT_MS) requiredSeparation += FAR_SHIFT_PENALTY
             return when {
                 knownFrames < MIN_KNOWN_FRAMES -> "Collecting audio (need 60s for confirmation)"
-                estimate.cueCount < MIN_CUES -> "Too few overlapping dialogue lines (need $MIN_CUES)"
+                estimate.cueCount < MIN_CUES && !estimate.hasDistinctDialoguePeak() -> "Too few overlapping dialogue lines (need $MIN_CUES)"
                 !(estimate.speechSeconds >= MIN_SPEECH_SECONDS) -> "Too little detected speech (need ${MIN_SPEECH_SECONDS.toInt()}s)"
                 estimate.atSearchEdge -> "Best timing is at the 60s search boundary; match is unreliable"
                 rival != null && rival.peak >= estimate.peak - RATE_FAMILY_MARGIN &&

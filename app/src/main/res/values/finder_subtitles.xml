@@ -1,0 +1,8 @@
+<resources>
+    <string name="finder_best_subtitle">Best subtitle</string>
+    <string name="finder_best_subtitle_desc">Find the best timed subtitle in the profile language.</string>
+    <string name="finder_download">Download</string>
+    <string name="finder_download_desc">Save the subtitle as SRT with current timing.</string>
+    <string name="finder_download_saved">Subtitle saved to %1$s</string>
+    <string name="finder_download_failed">Could not save the subtitle.</string>
+</resources>

@@ -111,6 +111,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.nuvio.tv.ui.screens.ambient.AmbientIdleController
 import com.nuvio.tv.ui.screens.ambient.AmbientModeHost
 import com.nuvio.tv.ui.screens.ambient.LocalAmbientIdleController
+import com.nuvio.tv.finder.FinderIntro
 import com.nuvio.tv.ui.components.LaunchAnimation
 import com.nuvio.tv.ui.components.LaunchAnimationState
 import com.nuvio.tv.ui.components.LocalStartupLoadingState
@@ -377,6 +378,8 @@ open class MainActivity : ComponentActivity() {
     /** True until the first onResume after onCreate completes. */
     private var isFirstResumeAfterCreate = false
     private var launchAnimation: LaunchAnimationState? = null
+    private var finderIntro: FinderIntro? = null
+    private var finderLaunch by mutableIntStateOf(0)
 
     @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
     override fun attachBaseContext(newBase: Context) {
@@ -403,6 +406,7 @@ open class MainActivity : ComponentActivity() {
         ).use {
             it.getResourceId(0, 0) to it.getResourceId(1, R.drawable.ic_splash_logo)
         }
+        if (BuildConfig.FLAVOR == "full") finderIntro = FinderIntro(animationRes)
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         isFirstResumeAfterCreate = true
@@ -427,7 +431,8 @@ open class MainActivity : ComponentActivity() {
         if (isFreshLaunch && launchContentId == null && animationRes != 0 &&
             intent?.action != Intent.ACTION_VIEW && intent?.data == null
         ) {
-            launchAnimation = LaunchAnimationState(animationRes, iconRes)
+            if (finderIntro != null) finderIntro?.start(this)
+            else launchAnimation = LaunchAnimationState(animationRes, iconRes)
             splashScreen.setOnExitAnimationListener { it.remove() }
         }
         val launchContentType = intent?.getStringExtra("contentType")
@@ -827,7 +832,10 @@ open class MainActivity : ComponentActivity() {
                     val surfaceContentReady = hasSeenAuthQrOnFirstLaunch != null &&
                         authState !is AuthState.Loading
 
-                    if (!surfaceContentReady) {
+                    if (finderIntro != null) {
+                        startupDestination = StartupDestination.Content
+                        com.nuvio.tv.finder.FinderNavigation(finderLaunch)
+                    } else if (!surfaceContentReady) {
                         // Still loading auth state; nothing to show yet.
                     } else if (
                         hasSeenAuthQrOnFirstLaunch == false &&
@@ -1427,6 +1435,7 @@ open class MainActivity : ComponentActivity() {
                             focusedSplashTheme = null
                         }
                     )
+                    finderIntro?.Overlay(startupSplashEnabled && motionScale?.scaleFactor != 0f)
                     }
                 }
                 }
@@ -1491,6 +1500,12 @@ open class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.data == null && !intent.hasExtra("contentId") &&
+            isFreshLaunchIntent(hasSavedInstanceState = false, intentFlags = intent.flags)
+        ) {
+            finderLaunch++
+            finderIntro?.start(this)
+        }
         captureDeepLinkIntent(intent)
         captureLaunchIntent(intent)
     }
@@ -1508,6 +1523,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        finderIntro?.stop()
         super.onPause()
         if (::jankStats.isInitialized) jankStats.isTrackingEnabled = false
     }
@@ -1529,6 +1545,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (finderIntro?.consumeKey(event.action, event.keyCode) == true) return true
         if (ambientIdleController.consumeKeyEvent(event)) return true
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
             if (longPressBackHeld.value) {

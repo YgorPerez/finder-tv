@@ -161,6 +161,7 @@ internal object AutomaticSubtitleSync {
         sharedCandidateDeadlineMs: Long? = null,
         onDiagnostics: ((AutoSyncSearchDiagnostics) -> Unit)? = null,
     ): AutoSyncResolvedTimeline? {
+        val finder = com.nuvio.tv.finder.play.FinderPlayback.current.value
         val selectedKey = AutoSyncSubtitleKey.of(selectedSubtitleUrl, selectedSubtitleHeaders)
         val singleSelectedMode = alternativeSubtitles.isEmpty() && alternativeSubtitlesProvider == null
         var nextProposalRevision = 0L
@@ -1129,6 +1130,9 @@ internal object AutomaticSubtitleSync {
                 if (pairMatch != null) {
                     family.completedUsableAttempts++
                     if (isBetterMatch(pairMatch, family.best, sameTarget = true)) {
+                        if (finder != null && pairMatch.timeline.confident) {
+                            finder.record(sourceKey, family.representative.key, directTimelineQualityScore(pairMatch))
+                        }
                         family.best = pairMatch
                         family.bestSchedulingScore = completed.hypothesis.schedulingScore
                     }

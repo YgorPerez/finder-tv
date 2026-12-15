@@ -47,18 +47,29 @@ internal object AudioSyncSettings {
     ) {
         this.save = save
         this.saveString = saveString
-        _fallbackEnabled.value = load(FALLBACK_ENABLED) ?: false
-        _samplingMode.value = loadString(SAMPLING_MODE)
-            ?.let { stored -> AudioSamplingMode.entries.firstOrNull { it.name == stored } }
-            ?: DEFAULT_SAMPLING_MODE
+        storedFallback = load(FALLBACK_ENABLED)
+        storedSampling = loadString(SAMPLING_MODE)?.let { stored -> AudioSamplingMode.entries.firstOrNull { it.name == stored } }
+        playbackDefaults(finder)
+    }
+
+    private var storedFallback: Boolean? = null
+    private var storedSampling: AudioSamplingMode? = null
+    private var finder = false
+
+    fun playbackDefaults(active: Boolean) {
+        finder = active
+        _fallbackEnabled.value = storedFallback ?: active
+        _samplingMode.value = storedSampling ?: if (active) AudioSamplingMode.OFF else DEFAULT_SAMPLING_MODE
     }
 
     fun setFallbackEnabled(enabled: Boolean) {
+        storedFallback = enabled
         _fallbackEnabled.value = enabled
         save(FALLBACK_ENABLED, enabled)
     }
 
     fun setSamplingMode(mode: AudioSamplingMode) {
+        storedSampling = mode
         _samplingMode.value = mode
         saveString(SAMPLING_MODE, mode.name)
     }

@@ -114,20 +114,16 @@ fun truthy(value: String?): Boolean {
 }
 
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
-val useDebugReleaseSigning = env("CI_USE_DEBUG_SIGNING").equals("true", ignoreCase = true)
 val useLocalFfmpegDecoder = truthy(
     providers.gradleProperty("useLocalFfmpegDecoder").orNull
         ?: env("USE_LOCAL_FFMPEG_DECODER")
         ?: localProperties.getProperty("USE_LOCAL_FFMPEG_DECODER")
 )
-val releaseStoreFilePath = env("NUVIO_RELEASE_STORE_FILE")
-    ?: localProperties.getProperty("NUVIO_RELEASE_STORE_FILE")
-val releaseKeyAliasValue = env("NUVIO_RELEASE_KEY_ALIAS")
-    ?: localProperties.getProperty("NUVIO_RELEASE_KEY_ALIAS", "nuviotv")
-val releaseKeyPasswordValue = env("NUVIO_RELEASE_KEY_PASSWORD")
-    ?: localProperties.getProperty("NUVIO_RELEASE_KEY_PASSWORD", "815787")
-val releaseStorePasswordValue = env("NUVIO_RELEASE_STORE_PASSWORD")
-    ?: localProperties.getProperty("NUVIO_RELEASE_STORE_PASSWORD", "815787")
+val finderSigningKeys = listOf(
+    "FINDER_RELEASE_STORE_FILE", "FINDER_RELEASE_STORE_PASSWORD",
+    "FINDER_RELEASE_KEY_ALIAS", "FINDER_RELEASE_KEY_PASSWORD"
+)
+val missingSigningKeys = finderSigningKeys.filter { env(it).isNullOrBlank() }
 
 android {
     namespace = "com.nuvio.tv"
@@ -179,15 +175,19 @@ android {
         buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
+        buildConfigField("String", "FINDER_ORIGIN", buildConfigString("https://finder.temestudo.cloud"))
+
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioTV\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"YgorPerez\"")
+        buildConfigField("String", "GITHUB_REPO", "\"finder-tv\"")
     }
 
     flavorDimensions += "distribution"
     productFlavors {
         create("full") {
             dimension = "distribution"
+            applicationId = "cloud.temestudo.finder"
+            buildConfigField("String", "SENTRY_DSN", "\"\"")
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "true")
@@ -217,16 +217,18 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = releaseKeyAliasValue
-            keyPassword = releaseKeyPasswordValue
-            storeFile = releaseStoreFilePath?.let(::file) ?: file("../nuviotv.jks")
-            storePassword = releaseStorePasswordValue
+            keyAlias = env("FINDER_RELEASE_KEY_ALIAS")
+            keyPassword = env("FINDER_RELEASE_KEY_PASSWORD")
+            storeFile = env("FINDER_RELEASE_STORE_FILE")?.takeIf { it.isNotBlank() }?.let(::file)
+            storePassword = env("FINDER_RELEASE_STORE_PASSWORD")
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            providers.gradleProperty("finderOrigin").orNull?.let {
+                buildConfigField("String", "FINDER_ORIGIN", buildConfigString(it))
+            }
             isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
             isMinifyEnabled = false
 
@@ -258,11 +260,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (useDebugReleaseSigning) {
-                signingConfigs.getByName("debug")
-            } else {
-                signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.getByName("release")
 
             buildConfigField("boolean", "IS_DEBUG_BUILD", "false")
             buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("production"))
@@ -371,7 +369,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
-        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuviodebug.com")
+        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "cloud.temestudo.finder.debug")
     }
     // Only the full flavor ships the in-app updater.
     onVariants(selector().withFlavor("distribution" to "full")) { variant ->
@@ -388,6 +386,17 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(embedTask, EmbedUpdateDexMetadataTask::outputDirectory)
     }
 }
+
+// AGP otherwise silently produces unsigned artifacts for an incomplete signing config.
+val checkFinderSigning = tasks.register("checkFinderSigning") {
+    doLast {
+        check(missingSigningKeys.isEmpty()) {
+            "Missing Finder release signing variables: ${missingSigningKeys.joinToString()}"
+        }
+    }
+}
+tasks.matching { it.name == "preFullReleaseBuild" || it.name == "prePlaystoreReleaseBuild" }
+    .configureEach { dependsOn(checkFinderSigning) }
 
 afterEvaluate {
     tasks.withType<L8DexDesugarLibTask>().configureEach {
@@ -438,6 +447,7 @@ sentry {
     sentryOrg?.let(org::set)
     sentryProject?.let(projectName::set)
     ignoredBuildTypes.set(setOf("debug"))
+    ignoredFlavors.set(setOf("full"))
     autoInstallation {
         enabled.set(false)
     }

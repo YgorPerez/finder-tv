@@ -239,6 +239,16 @@ private fun PlaybackNavHost(
         }
 
         rootComposable(Screen.Home.route) {
+            if (com.nuvio.tv.BuildConfig.FLAVOR == "full") {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val player = androidx.compose.runtime.remember(context) {
+                    dagger.hilt.android.EntryPointAccessors.fromApplication(
+                        context.applicationContext, com.nuvio.tv.finder.api.FinderEntryPoint::class.java
+                    ).player()
+                }
+                com.nuvio.tv.finder.FinderScreen(player)
+                return@rootComposable
+            }
             fun createContinueWatchingRoute(
                 item: ContinueWatchingItem,
                 manualSelection: Boolean = false,

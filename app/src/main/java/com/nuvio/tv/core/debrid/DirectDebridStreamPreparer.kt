@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.debrid
 
+import com.nuvio.tv.finder.play.playbackSettings
 import android.util.Log
 import com.nuvio.tv.core.player.StreamAutoPlaySelector
 import com.nuvio.tv.data.local.DebridSettingsDataStore
@@ -34,7 +35,7 @@ class DirectDebridStreamPreparer @Inject constructor(
         installedAddonNames: Set<String>,
         onPrepared: (original: Stream, prepared: Stream) -> Unit
     ) {
-        val settings = dataStore.settings.first()
+        val settings = dataStore.playbackSettings().first()
         val limit = settings.instantPlaybackPreparationLimit
         if (!settings.canResolvePlayableLinks || limit <= 0) return
 

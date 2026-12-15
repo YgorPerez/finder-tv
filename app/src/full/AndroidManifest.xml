@@ -1,10 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Lets the in-app updater install its own updates without a confirmation screen on Android 12+. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
-    <application>
+    <application
+        android:icon="@mipmap/finder_launcher"
+        android:roundIcon="@mipmap/finder_launcher"
+        tools:replace="android:icon">
+        <activity
+            android:name=".MainActivity"
+            android:theme="@style/Theme.Finder"
+            tools:replace="android:theme" />
+        <activity
+            android:name=".launcher.AppIconDefault"
+            android:icon="@mipmap/finder_launcher"
+            android:roundIcon="@mipmap/finder_launcher"
+            android:theme="@style/Theme.Finder"
+            tools:replace="android:icon,android:theme" />
+
         <service
             android:name=".updater.UpdateJobService"
             android:exported="false"

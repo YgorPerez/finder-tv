@@ -1,0 +1,11 @@
+<resources>
+    <color name="splash_background">#130C10</color>
+    <string name="finder_name" translatable="false">Finder</string>
+    <!-- Keep ic_launcher a bitmap for AndroidTvChannelManager on every API. -->
+    <item type="mipmap" name="finder_launcher">@mipmap/ic_launcher</item>
+    <style name="Theme.Finder" parent="Theme.MyApplication.Launcher">
+        <!-- A blank system splash hands the same canvas to the drawing animation. -->
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="launchAnimation">@raw/finder_chime</item>
+    </style>
+</resources>

@@ -1,5 +1,8 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.finder.play.FinderPlayback
+import com.nuvio.tv.finder.subtitles.bestSubtitle
+import com.nuvio.tv.finder.subtitles.isForcedSubtitle
 import android.net.Uri
 import android.util.Log
 import androidx.media3.common.C
@@ -1522,6 +1525,7 @@ internal fun selectedAudioLanguageTarget(track: TrackInfo): String? {
 }
 
 private fun addonSubtitleIsForced(subtitle: Subtitle): Boolean {
+    if (FinderPlayback.current.value != null) return subtitle.isForcedSubtitle()
     return listOf(subtitle.id, subtitle.url, subtitle.addonName).any {
         it.contains("forced", ignoreCase = true)
     }
@@ -1787,7 +1791,9 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         // If internal match is secondary and a primary addon match exists, prefer the addon.
         if (matchedTargetPosition > 0 && addonSubtitlesLoaded) {
             val primaryTarget = targets.first()
-            val primaryAddonMatch = state.addonSubtitles.firstOrNull { subtitle ->
+            val primaryAddonMatch = if (FinderPlayback.current.value != null) {
+                bestSubtitle(state.addonSubtitles, listOf(primaryTarget))
+            } else state.addonSubtitles.firstOrNull { subtitle ->
                 PlayerSubtitleUtils.matchesLanguageCode(subtitle.lang, primaryTarget)
             }
             if (primaryAddonMatch != null) {
@@ -1887,7 +1893,9 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         return
     }
 
-    val addonMatch = run {
+    val addonMatch = if (FinderPlayback.current.value != null) {
+        bestSubtitle(state.addonSubtitles, targets)
+    } else run {
         // Try each target in priority order so primary language is preferred over secondary.
         for (target in targets) {
             val match = state.addonSubtitles.firstOrNull { subtitle ->
