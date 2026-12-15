@@ -239,6 +239,10 @@ private fun PlaybackNavHost(
         }
 
         rootComposable(Screen.Home.route) {
+            if (com.nuvio.tv.BuildConfig.FLAVOR == "full") {
+                com.nuvio.tv.finder.FinderScreen(com.nuvio.tv.finder.play.StreamScreenPlayer(navController))
+                return@rootComposable
+            }
             fun createContinueWatchingRoute(
                 item: ContinueWatchingItem,
                 manualSelection: Boolean = false,

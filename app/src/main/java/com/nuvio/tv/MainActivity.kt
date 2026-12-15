@@ -379,6 +379,7 @@ open class MainActivity : ComponentActivity() {
     private var isFirstResumeAfterCreate = false
     private var launchAnimation: LaunchAnimationState? = null
     private var finderIntro: FinderIntro? = null
+    private var finderLaunch by mutableIntStateOf(0)
 
     @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
     override fun attachBaseContext(newBase: Context) {
@@ -831,7 +832,10 @@ open class MainActivity : ComponentActivity() {
                     val surfaceContentReady = hasSeenAuthQrOnFirstLaunch != null &&
                         authState !is AuthState.Loading
 
-                    if (!surfaceContentReady) {
+                    if (finderIntro != null) {
+                        startupDestination = StartupDestination.Content
+                        com.nuvio.tv.finder.FinderNavigation(finderLaunch)
+                    } else if (!surfaceContentReady) {
                         // Still loading auth state; nothing to show yet.
                     } else if (
                         hasSeenAuthQrOnFirstLaunch == false &&
@@ -1499,6 +1503,7 @@ open class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_MAIN && intent.data == null && !intent.hasExtra("contentId") &&
             isFreshLaunchIntent(hasSavedInstanceState = false, intentFlags = intent.flags)
         ) {
+            finderLaunch++
             finderIntro?.start(this)
         }
         captureDeepLinkIntent(intent)
