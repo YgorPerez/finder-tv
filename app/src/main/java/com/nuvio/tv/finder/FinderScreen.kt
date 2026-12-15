@@ -31,6 +31,9 @@ import coil3.compose.AsyncImage
 import com.nuvio.tv.finder.api.FinderFilm
 import com.nuvio.tv.finder.api.PairCode
 import com.nuvio.tv.finder.play.FinderPlayer
+import com.nuvio.tv.finder.play.FinderPlayback
+import com.nuvio.tv.finder.play.FinderPlayRoutes
+import androidx.navigation.NavController
 import com.nuvio.tv.finder.watch.FinderTracking
 import com.nuvio.tv.finder.watch.RatingDialog
 import com.nuvio.tv.ui.navigation.LocalNavViewModelStoreOwner
@@ -45,6 +48,24 @@ private val avatars = listOf(0xFF98234C, 0xFF146664, 0xFF60459B, 0xFF945019, 0xF
 internal fun FinderNavigation(launch: Int) {
     val nav = rememberNavController()
     val owner = rememberNavSessionViewModelStoreOwner(nav)
+    DisposableEffect(nav) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, args ->
+            val id = when (destination.route) {
+                Screen.Detail.route -> args?.getString("itemId")
+                Screen.Stream.route, Screen.Player.route -> args?.getString("contentId")
+                else -> null
+            }
+            FinderPlayback.destination(id)
+        }
+        nav.addOnDestinationChangedListener(listener)
+        onDispose {
+            nav.removeOnDestinationChangedListener(listener)
+            FinderPlayback.end()
+        }
+    }
+    LaunchedEffect(nav) {
+        FinderPlayRoutes.routes.collect { nav.navigate(it) }
+    }
     var current by remember { mutableIntStateOf(launch) }
     LaunchedEffect(launch) {
         if (current != launch) {
@@ -74,9 +95,9 @@ internal fun FinderScreen(player: FinderPlayer) {
                 Picker(screen) { model.load(it) }
             }
             is FinderState.Home -> {
+                DisposableEffect(player) { onDispose { player.cancelPending() } }
                 BackHandler { model.state.value = screen.picker }
                 Home(screen) {
-                    FinderTracking.start(it.id, screen.picker.chosen)
                     screen.play(it, player)
                 }
             }
@@ -126,6 +147,11 @@ private fun FinderCard(onClick: () -> Unit, content: @Composable ColumnScope.() 
 @Composable
 private fun Picker(screen: FinderState.Picker, submit: (FinderState.Picker) -> Unit) {
     var chosen by remember(screen) { mutableStateOf(screen.chosen) }
+    var quality by remember { mutableStateOf(false) }
+    if (quality) {
+        FinderQuality { quality = false }
+        return
+    }
     val focus = remember { FocusRequester() }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text(screen.casa.name, color = Color.LightGray)
@@ -154,8 +180,11 @@ private fun Picker(screen: FinderState.Picker, submit: (FinderState.Picker) -> U
                 }
             }
         }
-        Button(enabled = chosen.isNotEmpty(), onClick = { submit(FinderState.Picker(screen.casa, chosen)) }) {
-            Text("Continuar (${chosen.size})")
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Button(enabled = chosen.isNotEmpty(), onClick = { submit(FinderState.Picker(screen.casa, chosen)) }) {
+                Text("Continuar (${chosen.size})")
+            }
+            Button(onClick = { quality = true }) { Text("Qualidade nesta TV") }
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }

@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.finder.play.FinderPlayback
+import com.nuvio.tv.ui.screens.player.autosync.AutoSyncSubtitleKey
 import com.nuvio.tv.finder.subtitles.bestSubtitle
 import com.nuvio.tv.finder.subtitles.downloadSubtitle
 import android.widget.Toast
@@ -75,8 +77,8 @@ internal fun PlayerRuntimeController.openSubtitleSyncPanel() {
                 subtitleUrl = subtitle.url,
                 audioSyncAvailable = audioSyncAvailable,
                 override = autoSyncOverrides[subtitle.url],
-                canChooseBest = !isUsingMpvEngine() && bestSubtitle(it.addonSubtitles, subtitleLanguageTargets()) != null,
-                canDownload = activeSidecarSubtitleKey == subtitle.url && sidecarTimedCues.isNotEmpty(),
+                canChooseBest = FinderPlayback.current.value != null && !isUsingMpvEngine() && bestSubtitle(it.addonSubtitles, subtitleLanguageTargets()) != null,
+                canDownload = FinderPlayback.current.value != null && activeSidecarSubtitleKey == subtitle.url && sidecarTimedCues.isNotEmpty(),
             )
         )
     }
@@ -90,7 +92,10 @@ internal fun PlayerRuntimeController.applySubtitleSyncAction(action: SubtitleSyn
     when (action) {
         SubtitleSyncAction.DOWNLOAD -> return downloadSubtitle()
         SubtitleSyncAction.BEST -> {
-            val best = bestSubtitle(_uiState.value.addonSubtitles, subtitleLanguageTargets()) ?: return
+            val playback = FinderPlayback.current.value ?: return
+            val best = bestSubtitle(_uiState.value.addonSubtitles, subtitleLanguageTargets()) {
+                playback.confidence(currentStreamUrl, AutoSyncSubtitleKey.of(it.url, it.headers.orEmpty()))
+            } ?: return
             invalidateAutomaticSubtitleSyncUserIntent()
             autoSyncOverrides.remove(best.url)
             selectAddonSubtitle(best)

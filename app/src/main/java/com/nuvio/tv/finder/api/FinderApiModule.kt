@@ -23,5 +23,6 @@ abstract class FinderApiModule {
 @InstallIn(SingletonComponent::class)
 interface FinderEntryPoint {
     fun deviceStore(): FinderDeviceStore
+    fun addons(): com.nuvio.tv.domain.repository.AddonRepository
     fun player(): FinderPlayer
 }

@@ -1,6 +1,9 @@
 package com.nuvio.tv.finder.subtitles
 
 import com.google.gson.JsonParser
+import com.nuvio.tv.finder.play.*
+import org.junit.After
+import org.junit.Before
 import com.nuvio.tv.core.player.SubtitleCharsetDetector
 import com.nuvio.tv.ui.screens.player.audiosync.AudioSyncTracker
 import com.nuvio.tv.ui.screens.player.audiosync.SpeechTimeline
@@ -17,6 +20,15 @@ import org.junit.Test
 
 // LeoPerez8/stremio-autosync, confidence-bank (synthetic only). No TV dumps or URLs.
 class SubtitleBankTest {
+    @Before fun startFinder() {
+        val audio = FinderAudioPreference("pt-BR", "en")
+        val plan = FinderPlaybackPlan(audio, "pt-br", "en", "pt-br", true, 100, -1)
+        val ranking = FinderStreamRanking(FinderQualityPreference(), audio)
+        FinderPlayback.begin(FinderPlayback.Session("fixture", plan, null, ranking, null))
+    }
+
+    @After fun stopFinder() = FinderPlayback.end()
+
     private val delays = listOf(-12300, -800, 0, 2340, 27500)
     private val positives = delays.map { "synthetic-$it" } + "pal"
     private val controls = listOf("z-ambiguous", "z-fixture-unrelated", "z-low-dialogue", "z-unrelated")

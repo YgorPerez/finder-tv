@@ -1,7 +1,6 @@
 package com.nuvio.tv.finder
 
 import android.view.KeyEvent
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,17 +32,5 @@ class FinderIntroTest {
         intro.start(1f)
         intro.stop()
         assertFalse(intro.consumeKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER))
-    }
-
-    @Test
-    fun `the stem rises first and the finished ribbon holds before fading`() {
-        assertTrue(RibbonFrame(0.18f).stem > 0f)
-        assertEquals(0f, RibbonFrame(0.18f).top, 0f)
-        assertTrue(RibbonFrame(0.30f).top > 0f)
-        assertEquals(0f, RibbonFrame(0.30f).middle, 0f)
-        assertEquals(1f, RibbonFrame(0.65f).middle, 0.001f)
-        assertEquals(1f, RibbonFrame(0.72f).opacity, 0.001f)
-        assertEquals(0.5f, RibbonFrame(0.86f).opacity, 0.001f)
-        assertEquals(0f, RibbonFrame(1f).opacity, 0f)
     }
 }

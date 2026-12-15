@@ -1537,6 +1537,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     }
 
                     override fun onRenderedFirstFrame() {
+                        com.nuvio.tv.finder.play.FinderPlayback.firstFrame(contentId)
                         val isFirstFrame = !hasRenderedFirstFrame  // capture BEFORE flipping
                         hasRenderedFirstFrame = true
                         if (isFirstFrame) recordPlayedRelease()

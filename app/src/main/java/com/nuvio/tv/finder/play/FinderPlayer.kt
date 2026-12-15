@@ -1,12 +1,8 @@
 package com.nuvio.tv.finder.play
 
 import android.content.Context
-import com.nuvio.tv.data.local.InternalPlayerEngine
-import com.nuvio.tv.data.local.PlayerPreference
 import com.nuvio.tv.data.local.PlayerSettings
-import com.nuvio.tv.data.local.PlayerSettingsDataStore
-import com.nuvio.tv.data.local.StreamAutoPlayMode
-import com.nuvio.tv.data.local.StreamAutoPlaySource
+import com.nuvio.tv.finder.watch.FinderTracking
 import com.nuvio.tv.finder.api.FinderFilm
 import com.nuvio.tv.finder.api.FinderProfile
 import com.nuvio.tv.finder.api.FinderTvApi
@@ -23,20 +19,12 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
-/** The player's first frame, for Finder playback to act on. */
-object FinderPlaybackEvents {
-    @Volatile
-    internal var listener: ((contentId: String?) -> Unit)? = null
-
-    fun firstFrame(contentId: String?) {
-        listener?.invoke(contentId)
-    }
-}
-
 /** Where a Finder play goes; the nav host collects and navigates. */
 object FinderPlayRoutes {
     private val requests = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val routes: SharedFlow<String> = requests.asSharedFlow()
+
+    internal fun routesActive() = requests.subscriptionCount.value > 0
 
     internal fun open(route: String) {
         requests.tryEmit(route)
@@ -77,6 +65,7 @@ interface FinderPlayer {
      * Sessão's Hoje é este.
      */
     fun play(film: FinderFilm, profiles: List<FinderProfile>, session: String? = null)
+    fun cancelPending() {}
 }
 
 /**
@@ -87,51 +76,40 @@ interface FinderPlayer {
 @Singleton
 class FinderAutoplayPlayer @Inject constructor(
     private val api: FinderTvApi,
-    private val playerSettings: PlayerSettingsDataStore,
     private val quality: FinderQualitySettings
 ) : FinderPlayer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
 
+    override fun cancelPending() {
+        job?.cancel()
+        job = null
+    }
+
     override fun play(film: FinderFilm, profiles: List<FinderProfile>, session: String?) {
         val plan = FinderPlaybackPlan.of(profiles)
         job?.cancel()
         job = scope.launch {
-            FinderDebridKey.set(api.debrid())
-            FinderStreamOrder.ranking = FinderStreamRanking(quality.read(), plan.audio)
-            apply(plan)
-            FinderPlaybackEvents.listener = session?.let { tonight(it, film.id) }
-            FinderPlayRoutes.open(routeFor(film))
-        }
-    }
-
-    private fun tonight(session: String, film: String): (String?) -> Unit {
-        var sent = false
-        return { contentId ->
-            if (!sent && contentId == film) {
-                sent = true
-                scope.launch { api.confirmTonight(session, film) }
+            val credential = api.debrid()
+            if (FinderPlayRoutes.routesActive()) {
+                FinderTracking.start(film.id, profiles)
+                FinderPlayback.begin(FinderPlayback.Session(
+                    film.id, plan, credential, FinderStreamRanking(quality.read(), plan.audio),
+                    session?.let { tonight(it, film.id) }
+                ))
+                FinderPlayRoutes.open(routeFor(film))
             }
         }
     }
 
-    private suspend fun apply(plan: FinderPlaybackPlan) = with(playerSettings) {
-        // ExoPlayer stays pinned: the subtitle sync taps are Exo-only, and switching engines on
-        // an error would stop the source fallback.
-        setPlayerPreference(PlayerPreference.INTERNAL)
-        setInternalPlayerEngine(InternalPlayerEngine.EXOPLAYER)
-        setAutoSwitchInternalPlayerOnError(false)
-        setStreamAutoPlayMode(StreamAutoPlayMode.FIRST_STREAM)
-        setStreamAutoPlaySource(StreamAutoPlaySource.ALL_SOURCES)
-        setStreamAutoPlayFallbackOnFailure(true)
-        setStreamAutoPlayFallbackMaxSources(MAX_FALLBACK_SOURCES)
-        setStreamAutoPlayFallbackStartupTimeoutSeconds(STARTUP_TIMEOUT_SECONDS)
-        setPreferredAudioLanguage(plan.audioLanguage)
-        setSecondaryPreferredAudioLanguage(plan.secondaryAudioLanguage)
-        setSubtitlePreferredLanguage(plan.subtitleLanguage)
-        setUseForcedSubtitles(plan.subtitlesOnlyWhenAudioDiffers)
-        setSubtitleSize(plan.subtitleSizePercent)
-        setSubtitleTextColor(plan.subtitleTextColor)
+    private fun tonight(session: String, film: String): () -> Unit {
+        var sent = false
+        return {
+            if (!sent) {
+                sent = true
+                scope.launch { api.confirmTonight(session, film) }
+            }
+        }
     }
 
     companion object {

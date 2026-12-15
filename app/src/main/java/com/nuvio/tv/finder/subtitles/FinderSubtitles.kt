@@ -6,12 +6,16 @@ import com.nuvio.tv.ui.screens.player.SubtitleSyncCue
 import java.util.Locale
 
 // Seed the player's reference/audio search. Stable ties preserve provider order.
-internal fun bestSubtitle(choices: List<Subtitle>, targets: List<String>): Subtitle? =
+internal fun bestSubtitle(
+    choices: List<Subtitle>,
+    targets: List<String>,
+    confidence: (Subtitle) -> Double? = { null }
+): Subtitle? =
     targets.firstNotNullOfOrNull { target ->
         choices.asSequence()
             .filter { PlayerSubtitleUtils.matchesLanguageCode(it.lang, target) }
             .filterNot { it.isForcedSubtitle() }
-            .maxByOrNull { it.isStreamProvided }
+            .maxWithOrNull(compareBy<Subtitle> { confidence(it) }.thenBy { it.isStreamProvided })
     }
 
 internal fun Subtitle.isForcedSubtitle() =

@@ -11,10 +11,10 @@ import java.io.IOException
 
 class FinderWatchTest {
     private val group = listOf(Viewer("ana"), Viewer("bia"))
-    private val watched = Viewing("tt1", group)
-    private val rated = Viewing("tt1", listOf(Viewer("bia", 10)))
+    private val watched = Viewing("tt1", group, "2026-12-14")
+    private val rated = Viewing("tt1", listOf(Viewer("bia", 10)), "2026-12-14")
     private val reports = mutableListOf<Viewing>()
-    private val watch = FinderWatch("tt1", group, reports::add)
+    private val watch = FinderWatch("tt1", group, reports::add) { "2026-12-14" }
 
     @Test fun onlyTheChosenFilmPastNinetyPercentCountsOnceEvenAfterSeeking() {
         watch.progress("tt2", 100.0, null)
@@ -59,8 +59,10 @@ class FinderWatchTest {
         MockWebServer().use { server ->
             val api = FinderApi.create(server.url("/").toString())
             val queue = WatchQueue(emptyList()) {}
-            val playback = FinderWatch("tt1", group, queue::add)
+            var today = "2026-12-14"
+            val playback = FinderWatch("tt1", group, queue::add) { today }
             playback.progress("tt1", 91.0, null)
+            today = "2026-12-15"
             playback.answer("ana", 1)
             playback.answer("bia", null)
             repeat(2) { server.enqueue(MockResponse().setBody("{}")) }
@@ -73,8 +75,8 @@ class FinderWatchTest {
                 assertEquals("Bearer device", request.getHeader("Authorization"))
                 return request.body.readUtf8()
             }
-            assertEquals("""{"film":"tt1","viewers":[{"person":"ana"},{"person":"bia"}]}""", body())
-            assertEquals("""{"film":"tt1","viewers":[{"person":"ana","rating":1}]}""", body())
+            assertEquals("""{"film":"tt1","viewers":[{"person":"ana"},{"person":"bia"}],"day":"2026-12-14"}""", body())
+            assertEquals("""{"film":"tt1","viewers":[{"person":"ana","rating":1}],"day":"2026-12-14"}""", body())
         }
     }
 

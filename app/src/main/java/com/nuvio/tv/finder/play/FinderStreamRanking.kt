@@ -134,8 +134,5 @@ class FinderStreamRanking(
  * for the first pick and for every fallback, so both walk the same list.
  */
 object FinderStreamOrder {
-    @Volatile
-    var ranking: FinderStreamRanking? = null
-
-    fun apply(streams: List<Stream>): List<Stream> = ranking?.orderStreams(streams) ?: streams
+    fun apply(streams: List<Stream>): List<Stream> = FinderPlayback.current.value?.ranking?.orderStreams(streams) ?: streams
 }
