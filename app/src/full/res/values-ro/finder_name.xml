@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">@string/finder_name</string>
+    <string name="cd_nuvio_logo">@string/finder_name</string>
+</resources>

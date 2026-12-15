@@ -15,7 +15,6 @@ home screen preparation) and `NuvioJourneys.kt` (the five journeys).
 
 ```sh
 # from Git Bash (or any POSIX shell), with the emulator on adb
-export CI_USE_DEBUG_SIGNING=true        # only when no release keystore is available
 
 scripts/perf_baseline.sh generate-profile   # collect the baseline profile
 scripts/perf_baseline.sh metrics            # run the benchmarks and write the summary
@@ -37,7 +36,7 @@ Other commands:
 
 | item | value |
 | --- | --- |
-| `CI_USE_DEBUG_SIGNING` | `true` when no release keystore is available. The release build of `:app` is then signed with the debug key. |
+| `FINDER_RELEASE_*` | Release builds require the Finder keystore path, store password, key alias and key password from the release workflow. |
 | `ANDROID_SERIAL` | the device to use. Without it the only connected device is used. |
 | `DEGRADED_ALLOWED` | comma separated list of journey keys that may degrade without failing the gate. Default: `player`. |
 

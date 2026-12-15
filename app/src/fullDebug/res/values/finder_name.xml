@@ -1,0 +1,4 @@
+<resources>
+    <!-- The upstream debug source set takes precedence over full. -->
+    <string name="app_name">@string/finder_name</string>
+</resources>
