@@ -1,0 +1,8 @@
+<resources>
+    <string name="finder_best_subtitle">Melhor legenda</string>
+    <string name="finder_best_subtitle_desc">Buscar a legenda que melhor acompanha o vídeo no idioma do perfil.</string>
+    <string name="finder_download">Baixar</string>
+    <string name="finder_download_desc">Salvar a legenda em SRT com os tempos atuais.</string>
+    <string name="finder_download_saved">Legenda salva em %1$s</string>
+    <string name="finder_download_failed">Não foi possível salvar a legenda.</string>
+</resources>

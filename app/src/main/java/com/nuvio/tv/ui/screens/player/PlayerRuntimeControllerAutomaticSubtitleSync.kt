@@ -110,6 +110,7 @@ internal fun PlayerRuntimeController.invalidateAutomaticSubtitleSyncPlayback() {
 internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
     selectedSubtitle: Subtitle,
     candidateScope: AutoSyncCandidateScope = AutoSyncCandidateScope.STARTUP_SEARCH,
+    requestedByUser: Boolean = false,
 ) {
     AutoSyncPreferences.ensureLoaded(context)
     if (!AutoSyncPreferences.isEnabled(context)) return
@@ -128,7 +129,7 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
     val forceAudio = override == AutoSyncOverride.AUDIO
     if (
         candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH &&
-        !AutoSyncPreferences.claimStartupRun(hashCode(), currentStreamUrl)
+        !requestedByUser && !AutoSyncPreferences.claimStartupRun(hashCode(), currentStreamUrl)
     ) {
         return
     }
