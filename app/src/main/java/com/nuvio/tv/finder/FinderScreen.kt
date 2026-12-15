@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import androidx.tv.material3.*
 import coil3.compose.AsyncImage
+import com.nuvio.tv.R
 import com.nuvio.tv.finder.api.FinderFilm
 import com.nuvio.tv.finder.api.PairCode
 import com.nuvio.tv.finder.play.FinderPlayer
@@ -36,6 +38,7 @@ import com.nuvio.tv.finder.play.FinderPlayRoutes
 import androidx.navigation.NavController
 import com.nuvio.tv.finder.watch.FinderTracking
 import com.nuvio.tv.finder.watch.RatingDialog
+import com.nuvio.tv.ui.components.BrandWordmark
 import com.nuvio.tv.ui.navigation.LocalNavViewModelStoreOwner
 import com.nuvio.tv.ui.navigation.NuvioNavHost
 import com.nuvio.tv.ui.navigation.Screen
@@ -97,7 +100,7 @@ internal fun FinderScreen(player: FinderPlayer) {
             is FinderState.Home -> {
                 DisposableEffect(player) { onDispose { player.cancelPending() } }
                 BackHandler { model.state.value = screen.picker }
-                Home(screen) {
+                FinderHomeScreen(screen) {
                     screen.play(it, player)
                 }
             }
@@ -191,15 +194,27 @@ private fun Picker(screen: FinderState.Picker, submit: (FinderState.Picker) -> U
 }
 
 @Composable
-private fun Home(screen: FinderState.Home, play: (FinderFilm) -> Unit) {
+internal fun FinderHomeScreen(screen: FinderState.Home, play: (FinderFilm) -> Unit) {
     val focus = remember { FocusRequester() }
     LazyColumn(
         modifier = Modifier.fillMaxSize().focusRequester(focus).focusGroup(),
         contentPadding = PaddingValues(vertical = 26.dp)
     ) {
         item {
-            Text(screen.picker.chosen.joinToString(" · ") { it.name }, Modifier.padding(start = 40.dp, bottom = 18.dp),
-                color = Color.LightGray)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp).padding(bottom = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BrandWordmark(
+                    modifier = Modifier.height(35.dp),
+                    contentDescription = stringResource(R.string.app_name)
+                )
+                Text(
+                    screen.picker.chosen.joinToString(" · ") { it.name },
+                    color = Color.LightGray
+                )
+            }
         }
         if (screen.rows.isEmpty()) item {
             Text("Ainda não há filmes para mostrar.", Modifier.padding(start = 40.dp), color = Color.White)
