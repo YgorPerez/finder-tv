@@ -1,0 +1,7 @@
+<resources>
+    <item type="drawable" name="app_logo_wordmark_arctic_blue">@drawable/app_logo_wordmark</item>
+    <item type="drawable" name="app_logo_wordmark_gold">@drawable/app_logo_wordmark</item>
+    <item type="drawable" name="app_logo_wordmark_graphite">@drawable/app_logo_wordmark</item>
+    <item type="drawable" name="app_logo_wordmark_jade">@drawable/app_logo_wordmark</item>
+    <item type="drawable" name="app_logo_wordmark_rose_gold">@drawable/app_logo_wordmark</item>
+</resources>
