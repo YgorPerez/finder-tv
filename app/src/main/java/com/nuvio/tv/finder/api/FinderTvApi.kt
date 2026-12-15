@@ -1,6 +1,5 @@
 package com.nuvio.tv.finder.api
 
-import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -19,10 +18,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/**
- * The Finder origin and the device bearer the pairing (#1814) keeps in secure storage. Bound by
- * the pairing; without it the TV plays with no Casa debrid and confirms nothing.
- */
+/** The Finder origin and the device bearer the pairing (#1814) keeps in secure storage. */
 interface FinderDeviceSession {
     val origin: String
     fun deviceToken(): String?
@@ -52,10 +48,10 @@ fun parseFinderDebrid(body: String): FinderDebridCredential? {
 class FinderTvApi @Inject constructor(
     // No disk cache and no logging: the debrid reply carries the key.
     @Named("directDebrid") private val http: OkHttpClient,
-    private val session: Optional<FinderDeviceSession>
+    private val session: FinderDeviceSession
 ) {
     val isPaired: Boolean
-        get() = session.isPresent && !session.get().deviceToken().isNullOrBlank()
+        get() = !session.deviceToken().isNullOrBlank()
 
     /** The Casa's debrid credential, or null without one, unpaired or unreachable. */
     suspend fun debrid(): FinderDebridCredential? =
@@ -68,10 +64,9 @@ class FinderTvApi @Inject constructor(
     }
 
     private fun request(action: String): Request.Builder? {
-        val device = session.orElse(null) ?: return null
-        val token = device.deviceToken()?.takeIf { it.isNotBlank() } ?: return null
+        val token = session.deviceToken()?.takeIf { it.isNotBlank() } ?: return null
         return Request.Builder()
-            .url("${device.origin.trimEnd('/')}/api/tv/$action")
+            .url("${session.origin.trimEnd('/')}/api/tv/$action")
             .header("Authorization", "Bearer $token")
             .cacheControl(CacheControl.FORCE_NETWORK)
     }

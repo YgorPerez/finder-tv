@@ -1,9 +1,8 @@
 package com.nuvio.tv.finder.play
 
-import com.nuvio.tv.finder.api.FinderPlaybackProfile
+import com.nuvio.tv.finder.api.Avatar
 import com.nuvio.tv.finder.api.FinderProfile
-import com.nuvio.tv.finder.api.FinderSubtitleSize
-import com.nuvio.tv.finder.api.FinderSubtitleStyle
+import com.nuvio.tv.finder.api.PlaybackProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,19 +10,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FinderPlaybackPlanTest {
+    /** The Finder's defaults (filmes #1811). */
+    private val defaults = PlaybackProfile(
+        preferredAudioLanguage = "pt-BR",
+        fallbackAudioLanguage = "en",
+        subtitleLanguage = "pt-BR",
+        subtitlesOnlyWhenAudioDiffers = true,
+        subtitleSize = "medium",
+        subtitleStyle = "white"
+    )
     private val iara = FinderProfile(
-        slug = "iara",
+        person = "iara",
         name = "Iara",
-        playback = FinderPlaybackProfile(
+        avatar = Avatar("I", 1),
+        playbackProfile = defaults.copy(
             preferredAudioLanguage = "en",
             fallbackAudioLanguage = "ja",
-            subtitleLanguage = "pt-BR",
             subtitlesOnlyWhenAudioDiffers = false,
-            subtitleSize = FinderSubtitleSize.LARGE,
-            subtitleStyle = FinderSubtitleStyle.YELLOW
+            subtitleSize = "large",
+            subtitleStyle = "yellow"
         )
     )
-    private val teo = FinderProfile(slug = "teo", name = "Teo", playback = FinderPlaybackProfile())
+    private val teo = FinderProfile(person = "teo", name = "Teo", avatar = Avatar("T", 2), playbackProfile = defaults)
 
     @Test fun whoeverChoseDrivesLanguage() {
         val plan = FinderPlaybackPlan.of(listOf(iara, teo))
@@ -47,7 +55,7 @@ class FinderPlaybackPlanTest {
     }
 
     @Test fun theSameFallbackAsThePreferredAddsNoSecondLanguage() {
-        val one = teo.copy(playback = FinderPlaybackProfile(fallbackAudioLanguage = "pt-BR"))
+        val one = teo.copy(playbackProfile = defaults.copy(fallbackAudioLanguage = "pt-BR"))
         assertNull(FinderPlaybackPlan.of(listOf(one)).secondaryAudioLanguage)
         assertEquals("en", FinderPlaybackPlan.of(listOf(teo)).secondaryAudioLanguage)
     }

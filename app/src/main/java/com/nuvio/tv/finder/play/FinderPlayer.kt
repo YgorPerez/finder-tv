@@ -8,7 +8,6 @@ import com.nuvio.tv.data.local.PlayerSettingsDataStore
 import com.nuvio.tv.data.local.StreamAutoPlayMode
 import com.nuvio.tv.data.local.StreamAutoPlaySource
 import com.nuvio.tv.finder.api.FinderFilm
-import com.nuvio.tv.finder.api.FinderFilmKind
 import com.nuvio.tv.finder.api.FinderProfile
 import com.nuvio.tv.finder.api.FinderTvApi
 import com.nuvio.tv.ui.navigation.Screen
@@ -70,33 +69,38 @@ class FinderQualitySettings @Inject constructor(@ApplicationContext context: Con
     }
 }
 
-/**
- * Plays a Finder recommendation with no choice of stream, audio or subtitle (#1815): the Casa's
- * debrid, the add-ons' streams in the Finder's order, the next stream on failure or after
- * [STARTUP_TIMEOUT_SECONDS] without a frame, and the list only when every source failed.
- */
-@Singleton
-class FinderPlayer @Inject constructor(
-    private val api: FinderTvApi,
-    private val playerSettings: PlayerSettingsDataStore,
-    private val quality: FinderQualitySettings
-) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var job: Job? = null
-
+/** What the Finder home does with a film the viewers picked. */
+interface FinderPlayer {
     /**
      * [profiles] are who is watching, whoever chose the film first; their Perfil de reprodução
      * picks the audio and subtitles. With [session], the first frame marks the film as the
      * Sessão's Hoje é este.
      */
-    fun play(film: FinderFilm, profiles: List<FinderProfile>, session: String? = null) {
+    fun play(film: FinderFilm, profiles: List<FinderProfile>, session: String? = null)
+}
+
+/**
+ * Plays a Finder recommendation with no choice of stream, audio or subtitle (#1815): the Casa's
+ * debrid, the add-ons' streams in the Finder's order, the next stream on failure or after
+ * [STARTUP_TIMEOUT_SECONDS] without a frame, and Nuvio's stream list only when every source failed.
+ */
+@Singleton
+class FinderAutoplayPlayer @Inject constructor(
+    private val api: FinderTvApi,
+    private val playerSettings: PlayerSettingsDataStore,
+    private val quality: FinderQualitySettings
+) : FinderPlayer {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var job: Job? = null
+
+    override fun play(film: FinderFilm, profiles: List<FinderProfile>, session: String?) {
         val plan = FinderPlaybackPlan.of(profiles)
         job?.cancel()
         job = scope.launch {
             FinderDebridKey.set(api.debrid())
             FinderStreamOrder.ranking = FinderStreamRanking(quality.read(), plan.audio)
             apply(plan)
-            FinderPlaybackEvents.listener = session?.let { tonight(it, film.imdbId) }
+            FinderPlaybackEvents.listener = session?.let { tonight(it, film.id) }
             FinderPlayRoutes.open(routeFor(film))
         }
     }
@@ -130,29 +134,31 @@ class FinderPlayer @Inject constructor(
         setSubtitleTextColor(plan.subtitleTextColor)
     }
 
-    private fun routeFor(film: FinderFilm): String = when (film.kind) {
-        FinderFilmKind.FILM -> Screen.Stream.createRoute(
-            videoId = film.imdbId,
-            contentType = "movie",
-            title = film.title,
-            contentId = film.imdbId,
-            contentName = film.title,
-            returnToHomeOnBack = true
-        )
-        // A show starts where its details screen resumes it, with the same autoplay.
-        FinderFilmKind.SHOW -> Screen.Detail.createRoute(
-            itemId = film.imdbId,
-            itemType = "series",
-            returnToHomeOnBack = true,
-            playOnLoad = true
-        )
-    }
-
     companion object {
         /** Seconds without a first frame before the next stream (map #1802: ~10 s). */
         const val STARTUP_TIMEOUT_SECONDS = 10
 
         /** Further sources after the first; the player's maximum. */
         const val MAX_FALLBACK_SOURCES = PlayerSettings.MAX_SOURCE_FALLBACK_MAX_SOURCES
+
+        internal fun routeFor(film: FinderFilm): String = when (film.kind) {
+            // A show starts where its details screen resumes it, with the same autoplay.
+            "show" -> Screen.Detail.createRoute(
+                itemId = film.id,
+                itemType = "series",
+                returnToHomeOnBack = true,
+                playOnLoad = true
+            )
+            else -> Screen.Stream.createRoute(
+                videoId = film.id,
+                contentType = "movie",
+                title = film.title,
+                contentId = film.id,
+                contentName = film.title,
+                year = film.year?.toString(),
+                poster = film.poster,
+                returnToHomeOnBack = true
+            )
+        }
     }
 }
